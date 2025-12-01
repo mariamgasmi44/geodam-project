@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoDam Analyzer - Geotechnical Analysis Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 6px solid #3498db;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+        
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ecf0f1;
+            font-size: 1.5rem;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input:focus, select:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        button {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: linear-gradient(90deg, #2980b9, #1c5a7a);
+            transform: scale(1.02);
+        }
+        
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #2ecc71;
+            font-weight: 600;
+            color: #27ae60;
+        }
+        
+        .result.error {
+            border-left-color: #e74c3c;
+            color: #c0392b;
+            background: #fdf2f0;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-top: 20px;
+        }
+        
+        .mohr-container {
+            height: 300px;
+            position: relative;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        .tab {
+            padding: 12px 25px;
+            cursor: pointer;
+            background: #ecf0f1;
+            margin-right: 5px;
+            border-radius: 8px 8px 0 0;
+            font-weight: 600;
+            color: #7f8c8d;
+        }
+        
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            border-top: 1px solid #ddd;
+        }
+        
+        .output-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .output-item {
+            background: #e8f4fc;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .output-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .output-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>GeoDam Analyzer</h1>
+            <p class="subtitle">Comprehensive Geotechnical Analysis Platform for Dams & Embankments</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(0)">Soil Classification</div>
+            <div class="tab" onclick="switchTab(1)">Soil Properties</div>
+            <div class="tab" onclick="switchTab(2)">Seepage Analysis</div>
+            <div class="tab" onclick="switchTab(3)">Stress Analysis</div>
+            <div class="tab" onclick="switchTab(4)">Mohr Circle</div>
+            <div class="tab" onclick="switchTab(5)">Dam Stability</div>
+        </div>
+        
+        <!-- TAB 1: Soil Classification -->
+        <div class="tab-content active" id="tab1">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>USCS Classification Input</h2>
+                    <div class="input-group">
+                        <label>Gravel Content (%)</label>
+                        <input type="number" id="gravel" min="0" max="100" value="25">
+                    </div>
+                    <div class="input-group">
+                        <label>Sand Content (%)</label>
+                        <input type="number" id="sand" min="0" max="100" value="40">
+                    </div>
+                    <div class="input-group">
+                        <label>Fines Content (%)</label>
+                        <input type="number" id="fines" min="0" max="100" value="35">
+                    </div>
+                    <div class="input-group">
+                        <label>Liquid Limit (LL)</label>
+                        <input type="number" id="ll" min="0" value="45">
+                    </div>
+                    <div class="input-group">
+                        <label>Plastic Limit (PL)</label>
+                        <input type="number" id="pl" min="0" value="22">
+                    </div>
+                    <button onclick="classifySoil()">Classify Soil</button>
+                    
+                    <div class="result" id="classificationResult">
+                        Enter data and click "Classify Soil"
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Gradation Curve</h2>
+                    <div class="chart-container">
+                        <canvas id="gradationChart"></canvas>
+                    </div>
+                    
+                    <h2 style="margin-top: 30px;">Plasticity Chart</h2>
+                    <div class="chart-container">
+                        <canvas id="plasticityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 2: Soil Properties -->
+        <div class="tab-content" id="tab2">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>Phase Relationships</h2>
+                    <div class="input-group">
+                        <label>Total Mass (g)</label>
+                        <input type="number" id="totalMass" value="200">
+                    </div>
+                    <div class="input-group">
+                        <label>Total Volume (cm³)</label>
+                        <input type="number" id="totalVolume" value="100">
+                    </div>
+                    <div class="input-group">
+                        <label>Water Content (%)</label>
+                        <input type="number" id="waterContent" value="25">
+                    </div>
+                    <div class="input-group">
+                        <label>Specific Gravity (Gs)</label>
+                        <input type="number" id="gs" step="0.01" value="2.65">
+                    </div>
+                    <button onclick="calculateProperties()">Calculate Properties</button>
+                    
+                    <div class="output-grid">
+                        <div class="output-item">
+                            <div class="output-value" id="voidRatio">-</div>
+                            <div class="output-label">Void Ratio (e)</div>
+                        </div>
+                        <div class="output-item">
+                            <div class="output-value" id="porosity">-</div>
+                            <div class="output-label">Porosity (n)</div>
+                        </div>
+                        <div class="output-item">
+                            <div class="output-value" id="degreeSaturation">-</div>
+                            <div class="output-label">Saturation (%)</div>
+                        </div>
+                        <div class="output-item">
+                            <div class="output-value" id="dryDensity">-</div>
+                            <div class="output-label">Dry Density (g/cm³)</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Atterberg Limits Analysis</h2>
+                    <div class="input-group">
+                        <label>Liquid Limit (LL)</label>
+                        <input type="number" id="ll2" value="45">
+                    </div>
+                    <div class="input-group">
+                        <label>Plastic Limit (PL)</label>
+                        <input type="number" id="pl2" value="22">
+                    </div>
+                    <div class="input-group">
+                        <label>Natural Water Content (%)</label>
+                        <input type="number" id="naturalWC" value="30">
+                    </div>
+                    <button onclick="calculateAtterberg()">Calculate Indices</button>
+                    
+                    <div class="result" id="atterbergResult">
+                        <div><strong>Plasticity Index (PI):</strong> <span id="piValue">-</span></div>
+                        <div><strong>Liquidity Index (LI):</strong> <span id="liValue">-</span></div>
+                        <div><strong>Consistency Index (CI):</strong> <span id="ciValue">-</span></div>
+                        <div><strong>Soil State:</strong> <span id="soilState">-</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 3: Seepage Analysis -->
+        <div class="tab-content" id="tab3">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>Darcy's Law Calculator</h2>
+                    <div class="input-group">
+                        <label>Hydraulic Conductivity, k (m/s)</label>
+                        <input type="number" id="conductivity" step="1e-6" value="1e-4">
+                    </div>
+                    <div class="input-group">
+                        <label>Hydraulic Gradient, i (Δh/L)</label>
+                        <input type="number" id="gradient" step="0.01" value="0.5">
+                    </div>
+                    <div class="input-group">
+                        <label>Cross-sectional Area, A (m²)</label>
+                        <input type="number" id="area" step="0.01" value="2">
+                    </div>
+                    <button onclick="calculateSeepage()">Calculate Flow Rate</button>
+                    
+                    <div class="result">
+                        <div><strong>Flow Rate (Q):</strong> <span id="flowRate">-</span> m³/s</div>
+                        <div><strong>Darcy Velocity (v):</strong> <span id="darcyVelocity">-</span> m/s</div>
+                    </div>
+                    
+                    <h2 style="margin-top: 30px;">Critical Hydraulic Gradient</h2>
+                    <div class="input-group">
+                        <label>Soil Specific Gravity (Gs)</label>
+                        <input type="number" id="gsCritical" step="0.01" value="2.65">
+                    </div>
+                    <div class="input-group">
+                        <label>Void Ratio (e)</label>
+                        <input type="number" id="voidRatioCritical" step="0.01" value="0.65">
+                    </div>
+                    <button onclick="calculateCriticalGradient()">Calculate</button>
+                    
+                    <div class="result">
+                        <div><strong>Critical Gradient (i_cr):</strong> <span id="criticalGradient">-</span></div>
+                        <div><strong>Safety Factor:</strong> <span id="safetyFactor">-</span></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Flow Net Visualization</h2>
+                    <div style="text-align: center; padding: 20px;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Flow_net.svg/600px-Flow_net.svg.png" 
+                             alt="Flow Net Diagram" style="max-width: 100%; border-radius: 8px;">
+                        <p style="margin-top: 15px; color: #666;">
+                            <strong>Flow Net Parameters:</strong><br>
+                            Number of Flow Channels (Nf) = 4<br>
+                            Number of Potential Drops (Nd) = 8<br>
+                            Shape Factor = 0.5
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 4: Stress Analysis -->
+        <div class="tab-content" id="tab4">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>Boussinesq Stress Distribution</h2>
+                    <div class="input-group">
+                        <label>Point Load, Q (kN)</label>
+                        <input type="number" id="pointLoad" value="200">
+                    </div>
+                    <div class="input-group">
+                        <label>Depth, z (m)</label>
+                        <input type="number" id="depth" value="5">
+                    </div>
+                    <div class="input-group">
+                        <label>Radial Distance, r (m)</label>
+                        <input type="number" id="radialDistance" value="2">
+                    </div>
+                    <button onclick="calculateBoussinesq()">Calculate Stress</button>
+                    
+                    <div class="result">
+                        <div><strong>Vertical Stress Increase (Δσz):</strong> <span id="stressIncrease">-</span> kPa</div>
+                        <div><strong>Influence Factor (I):</strong> <span id="influenceFactor">-</span></div>
+                    </div>
+                    
+                    <h2 style="margin-top: 30px;">Embankment Loading</h2>
+                    <div class="input-group">
+                        <label>Embankment Height, H (m)</label>
+                        <input type="number" id="embankHeight" value="7">
+                    </div>
+                    <div class="input-group">
+                        <label>Soil Unit Weight, γ (kN/m³)</label>
+                        <input type="number" id="soilWeight" value="18">
+                    </div>
+                    <div class="input-group">
+                        <label>Depth Below Embankment, z (m)</label>
+                        <input type="number" id="embankDepth" value="5">
+                    </div>
+                    <button onclick="calculateEmbankmentStress()">Calculate Embankment Stress</button>
+                    
+                    <div class="result">
+                        <div><strong>Embankment Load (q):</strong> <span id="embankLoad">-</span> kPa</div>
+                        <div><strong>Stress at Depth (Δσz):</strong> <span id="embankStress">-</span> kPa</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Stress Distribution Chart</h2>
+                    <div class="chart-container">
+                        <canvas id="stressChart"></canvas>
+                    </div>
+                    
+                    <h2 style="margin-top: 30px;">Effective Stress Principle</h2>
+                    <div class="input-group">
+                        <label>Total Vertical Stress, σ (kPa)</label>
+                        <input type="number" id="totalStress" value="150">
+                    </div>
+                    <div class="input-group">
+                        <label>Pore Water Pressure, u (kPa)</label>
+                        <input type="number" id="porePressure" value="50">
+                    </div>
+                    <button onclick="calculateEffectiveStress()">Calculate</button>
+                    
+                    <div class="result">
+                        <div><strong>Effective Stress (σ'):</strong> <span id="effectiveStress">-</span> kPa</div>
+                        <div style="font-size: 0.9rem; margin-top: 10px; color: #666;">
+                            Terzaghi Principle: σ = σ' + u
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 5: Mohr Circle -->
+        <div class="tab-content" id="tab5">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>Mohr Circle Parameters</h2>
+                    <div class="input-group">
+                        <label>Major Principal Stress, σ₁ (kPa)</label>
+                        <input type="number" id="sigma1" value="300">
+                    </div>
+                    <div class="input-group">
+                        <label>Minor Principal Stress, σ₃ (kPa)</label>
+                        <input type="number" id="sigma3" value="100">
+                    </div>
+                    <div class="input-group">
+                        <label>Pore Water Pressure, u (kPa)</label>
+                        <input type="number" id="mohrPorePressure" value="50">
+                    </div>
+                    <div class="input-group">
+                        <label>Cohesion, c (kPa)</label>
+                        <input type="number" id="cohesion" value="10">
+                    </div>
+                    <div class="input-group">
+                        <label>Friction Angle, φ (°)</label>
+                        <input type="number" id="frictionAngle" value="30">
+                    </div>
+                    <button onclick="drawMohrCircle()">Draw Mohr Circle</button>
+                    
+                    <div class="result">
+                        <div><strong>Center:</strong> (<span id="mohrCenter">-</span>) kPa</div>
+                        <div><strong>Radius:</strong> <span id="mohrRadius">-</span> kPa</div>
+                        <div><strong>Maximum Shear Stress:</strong> <span id="maxShear">-</span> kPa</div>
+                        <div><strong>Failure Status:</strong> <span id="failureStatus" style="color: #e74c3c;">-</span></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>Mohr Circle Diagram</h2>
+                    <div class="mohr-container">
+                        <canvas id="mohrChart"></canvas>
+                    </div>
+                    
+                    <h2 style="margin-top: 30px;">Stress on Inclined Plane</h2>
+                    <div class="input-group">
+                        <label>Inclination Angle, θ (°)</label>
+                        <input type="number" id="inclinationAngle" value="45" min="0" max="90">
+                    </div>
+                    <button onclick="calculateInclinedStress()">Calculate</button>
+                    
+                    <div class="result">
+                        <div><strong>Normal Stress (σₙ):</strong> <span id="normalStress">-</span> kPa</div>
+                        <div><strong>Shear Stress (τ):</strong> <span id="shearStress">-</span> kPa</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB 6: Dam Stability -->
+        <div class="tab-content" id="tab6">
+            <div class="dashboard">
+                <div class="card">
+                    <h2>Dam Geometry & Materials</h2>
+                    <div class="input-group">
+                        <label>Dam Height (m)</label>
+                        <input type="number" id="damHeight" value="15">
+                    </div>
+                    <div class="input-group">
+                        <label>Base Width (m)</label>
+                        <input type="number" id="baseWidth" value="60">
+                    </div>
+                    <div class="input-group">
+                        <label>Reservoir Depth (m)</label>
+                        <input type="number" id="reservoirDepth" value="12">
+                    </div>
+                    <div class="input-group">
+                        <label>Dam Material Unit Weight (kN/m³)</label>
+                        <input type="number" id="damUnitWeight" value="20">
+                    </div>
+                    <div class="input-group">
+                        <label>Foundation Friction Angle (°)</label>
+                        <input type="number" id="foundationPhi" value="35">
+                    </div>
+                    <div class="input-group">
+                        <label>Foundation Cohesion (kPa)</label>
+                        <input type="number" id="foundationCohesion" value="5">
+                    </div>
+                    <button onclick="analyzeDam()">Analyze Dam Stability</button>
+                </div>
+                
+                <div class="card">
+                    <h2>Stability Results</h2>
+                    <div class="output-grid">
+                        <div class="output-item">
+                            <div class="output-value" id="fsSliding">-</div>
+                            <div class="output-label">F.S. Sliding</div>
+                        </div>
+                        <div class="output-item">
+                            <div class="output-value" id="fsOverturning">-</div>
+                            <div class="output-label">F.S. Overturning</div>
+                        </div>
+                        <div class="output-item">
+                            <div class="output-value" id="fsBearing">-</div>
+                            <div class="output-label">F.S. Bearing</div>
+                        </div>
+                        <div class="output-item">
+                            <div class="output-value" id="upliftForce">-</div>
+                            <div class="output-label">Uplift (kN/m)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="result" id="damResult" style="margin-top: 20px;">
+                        <strong>Overall Stability:</strong> <span id="overallStability">-</span>
+                    </div>
+                    
+                    <h2 style="margin-top: 30px;">Dam Cross-Section</h2>
+                    <div style="text-align: center; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                        <pre style="font-family: monospace; font-size: 12px; line-height: 1.2;">
+        ▲
+        │           /\
+        │          /  \
+        │         /    \
+        │        /      \
+        │       /        \
+        │      /          \
+        │     /            \
+        │    /              \
+        │   /                \
+        │  /                  \
+        │ /____________________\
+        └───────────────────────►
+        </pre>
+                        <p style="margin-top: 10px; color: #666;">
+                            <strong>Earth-Fill Dam with Core</strong><br>
+                            Height: <span id="damHeightDisplay">15</span>m | 
+                            Base: <span id="damBaseDisplay">60</span>m | 
+                            Slope: 1:2.5
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>GeoDam Analyzer v1.0 | Geotechnical Engineering Analysis Platform | For Educational Use</p>
+            <p>© 2024 | Based on USCS, Darcy's Law, Boussinesq, and Mohr-Coulomb Theories</p>
+            <button onclick="exportReport()" style="width: auto; margin-top: 15px; padding: 10px 20px;">Export Analysis Report (PDF)</button>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for charts
+        let gradationChart, plasticityChart, stressChart, mohrChart;
+        
+        // Initialize charts on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            classifySoil(); // Run initial calculation
+            calculateProperties();
+            calculateSeepage();
+            calculateBoussinesq();
+            drawMohrCircle();
+            analyzeDam();
+        });
+        
+        function initializeCharts() {
+            // Gradation Chart
+            const gradationCtx = document.getElementById('gradationChart').getContext('2d');
+            gradationChart = new Chart(gradationCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Gravel', 'Coarse Sand', 'Medium Sand', 'Fine Sand', 'Silt/Clay'],
+                    datasets: [{
+                        label: '% Passing',
+                        data: [100, 75, 40, 20, 5],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '% Passing'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Particle Size'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Plasticity Chart
+            const plasticityCtx = document.getElementById('plasticityChart').getContext('2d');
+            plasticityChart = new Chart(plasticityCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Soil Point',
+                        data: [{x: 45, y: 23}],
+                        backgroundColor: '#e74c3c',
+                        pointRadius: 8
+                    }, {
+                        label: 'A-Line',
+                        data: [
+                            {x: 0, y: 0},
+                            {x: 100, y: 73}
+                        ],
+                        borderColor: '#2c3e50',
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0,
+                        type: 'line'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            min: 0,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Liquid Limit (LL)'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 60,
+                            title: {
+                                display: true,
+                                text: 'Plasticity Index (PI)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 4,
+                                    yMax: 4,
+                                    borderColor: 'rgba(255, 0, 0, 0.5)',
+                                    borderWidth: 1,
+                                    label: {
+                                        display: true,
+                                        content: 'PI = 4'
+                                    }
+                                },
+                                line2: {
+                                    type: 'line',
+                                    xMin: 50,
+                                    xMax: 50,
+                                    borderColor: 'rgba(255, 0, 0, 0.5)',
+                                    borderWidth: 1,
+                                    label: {
+                                        display: true,
+                                        content: 'LL = 50'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Stress Chart
+            const stressCtx = document.getElementById('stressChart').getContext('2d');
+            stressChart = new Chart(stressCtx, {
+                type: 'line',
+                data: {
+                    labels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                    datasets: [{
+                        label: 'Stress vs Depth',
+                        data: [200, 100, 50, 25, 12, 6, 3, 1.5, 0.8, 0.4, 0.2],
+                        borderColor: '#9b59b6',
+                        backgroundColor: 'rgba(155, 89, 182, 0.1)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            reverse: true,
+                            title: {
+                                display: true,
+                                text: 'Depth (m)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Stress Increase (kPa)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Mohr Chart
+            const mohrCtx = document.getElementById('mohrChart').getContext('2d');
+            mohrChart = new Chart(mohrCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: []
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            min: 0,
+                            max: 400,
+                            title: {
+                                display: true,
+                                text: 'Normal Stress (kPa)'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 200,
+                            title: {
+                                display: true,
+                                text: 'Shear Stress (kPa)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function switchTab(tabIndex) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById('tab' + (tabIndex + 1)).classList.add('active');
+            document.querySelectorAll('.tab')[tabIndex].classList.add('active');
+        }
+        
+        // ================= SOIL CLASSIFICATION =================
+        function classifySoil() {
+            const gravel = parseFloat(document.getElementById('gravel').value);
+            const sand = parseFloat(document.getElementById('sand').value);
+            const fines = parseFloat(document.getElementById('fines').value);
+            const ll = parseFloat(document.getElementById('ll').value);
+            const pl = parseFloat(document.getElementById('pl').value);
+            
+            // Calculate PI
+            const pi = ll - pl;
+            
+            // Determine USCS classification
+            let classification = "";
+            let symbol = "";
+            let description = "";
+            
+            if (fines < 5) {
+                // Clean soils
+                if (gravel > sand) {
+                    // Gravel dominant
+                    symbol = (pi < 4) ? "GW" : "GP";
+                    classification = (pi < 4) ? "Well-graded Gravel" : "Poorly-graded Gravel";
+                } else {
+                    // Sand dominant
+                    symbol = (pi < 4) ? "SW" : "SP";
+                    classification = (pi < 4) ? "Well-graded Sand" : "Poorly-graded Sand";
+                }
+            } else if (fines > 12) {
+                // Soils with fines
+                if (gravel > sand) {
+                    // Gravel dominant
+                    if (pi > 7 && ll > 50) {
+                        symbol = "GC";
+                        classification = "Clayey Gravel";
+                    } else if (pi < 4 || (pi > 4 && pi < 7)) {
+                        symbol = "GM";
+                        classification = "Silty Gravel";
+                    } else {
+                        symbol = "GC-GM";
+                        classification = "Clayey-Silty Gravel";
+                    }
+                } else {
+                    // Sand dominant
+                    if (pi > 7 && ll > 50) {
+                        symbol = "SC";
+                        classification = "Clayey Sand";
+                    } else if (pi < 4 || (pi > 4 && pi < 7)) {
+                        symbol = "SM";
+                        classification = "Silty Sand";
+                    } else {
+                        symbol = "SC-SM";
+                        classification = "Clayey-Silty Sand";
+                    }
+                }
+            } else {
+                // Borderline (5-12% fines)
+                if (gravel > sand) {
+                    symbol = "GW-GM";
+                    classification = "Gravel with Fines (Borderline)";
+                } else {
+                    symbol = "SW-SM";
+                    classification = "Sand with Fines (Borderline)";
+                }
+            }
+            
+            // Update gradation curve
+            gradationChart.data.datasets[0].data = [
+                100, // Gravel
+                100 - gravel, // Coarse Sand
+                100 - gravel - sand * 0.6, // Medium Sand
+                100 - gravel - sand * 0.9, // Fine Sand
+                fines // Silt/Clay
+            ];
+            gradationChart.update();
+            
+            // Update plasticity chart
+            plasticityChart.data.datasets[0].data[0] = {x: ll, y: pi};
+            plasticityChart.update();
+            
+            // Display results
+            document.getElementById('classificationResult').innerHTML = `
+                <strong>USCS Symbol:</strong> ${symbol}<br>
+                <strong>Classification:</strong> ${classification}<br>
+                <strong>PI:</strong> ${pi.toFixed(1)}<br>
+                <strong>Gravel:</strong> ${gravel}%
+            <strong>Sand:</strong> ${sand}%<br>
+                <strong>Fines:</strong> ${fines}%
+            `;
+        }
+        
+        // ================= SOIL PROPERTIES =================
+        function calculateProperties() {
+            const totalMass = parseFloat(document.getElementById('totalMass').value);
+            const totalVolume = parseFloat(document.getElementById('totalVolume').value);
+            const waterContent = parseFloat(document.getElementById('waterContent').value) / 100;
+            const gs = parseFloat(document.getElementById('gs').value);
+            
+            // Calculations
+            const waterDensity = 1.0; // g/cm³
+            const massSolid = totalMass / (1 + waterContent);
+            const massWater = totalMass - massSolid;
+            const volumeSolid = massSolid / gs;
+            const volumeWater = massWater / waterDensity;
+            const volumeVoids = totalVolume - volumeSolid;
+            
+            const voidRatio = (volumeVoids / volumeSolid).toFixed(3);
+            const porosity = (volumeVoids / totalVolume * 100).toFixed(1);
+            const degreeSaturation = (volumeWater / volumeVoids * 100).toFixed(1);
+            const dryDensity = (massSolid / totalVolume).toFixed(3);
+            
+            // Update display
+            document.getElementById('voidRatio').textContent = voidRatio;
+            document.getElementById('porosity').textContent = porosity + '%';
+            document.getElementById('degreeSaturation').textContent = degreeSaturation + '%';
+            document.getElementById('dryDensity').textContent = dryDensity;
+        }
+        
+        function calculateAtterberg() {
+            const ll = parseFloat(document.getElementById('ll2').value);
+            const pl = parseFloat(document.getElementById('pl2').value);
+            const naturalWC = parseFloat(document.getElementById('naturalWC').value);
+            
+            const pi = ll - pl;
+            const li = ((naturalWC - pl) / pi).toFixed(2);
+            const ci = ((ll - naturalWC) / pi).toFixed(2);
+            
+            let soilState = '';
+            if (li < 0) soilState = 'Solid/Semi-solid';
+            else if (li >= 0 && li <= 1) soilState = 'Plastic';
+            else soilState = 'Liquid';
+            
+            document.getElementById('piValue').textContent = pi.toFixed(1);
+            document.getElementById('liValue').textContent = li;
+            document.getElementById('ciValue').textContent = ci;
+            document.getElementById('soilState').textContent = soilState;
+        }
+        
+        // ================= SEEPAGE ANALYSIS =================
+        function calculateSeepage() {
+            const k = parseFloat(document.getElementById('conductivity').value);
+            const i = parseFloat(document.getElementById('gradient').value);
+            const A = parseFloat(document.getElementById('area').value);
+            
+            const Q = (k * i * A).toExponential(4);
+            const v = (k * i).toExponential(4);
+            
+            document.getElementById('flowRate').textContent = Q;
+            document.getElementById('darcyVelocity').textContent = v;
+        }
+        
+        function calculateCriticalGradient() {
+            const gs = parseFloat(document.getElementById('gsCritical').value);
+            const e = parseFloat(document.getElementById('voidRatioCritical').value);
+            const currentGradient = parseFloat(document.getElementById('gradient').value);
+            
+            const icr = ((gs - 1) / (1 + e)).toFixed(3);
+            const fs = (icr / currentGradient).toFixed(2);
+            
+            document.getElementById('criticalGradient').textContent = icr;
+            document.getElementById('safetyFactor').textContent = fs;
+            
+            if (fs < 1.5) {
+                document.getElementById('safetyFactor').parentElement.style.color = '#e74c3c';
+            } else {
+                document.getElementById('safetyFactor').parentElement.style.color = '#27ae60';
+            }
+        }
+        
+        // ================= STRESS ANALYSIS =================
+        function calculateBoussinesq() {
+            const Q = parseFloat(document.getElementById('pointLoad').value);
+            const z = parseFloat(document.getElementById('depth').value);
+            const r = parseFloat(document.getElementById('radialDistance').value);
+            
+            const rOverZ = r / z;
+            const I = (3 / (2 * Math.PI)) * Math.pow(1 / (1 + rOverZ * rOverZ), 2.5);
+            const deltaSigma = (Q * I / (z * z)).toFixed(2);
+            
+            document.getElementById('stressIncrease').textContent = deltaSigma;
+            document.getElementById('influenceFactor').textContent = I.toFixed(4);
+            
+            // Update stress chart
+            const newData = [];
+            for (let depth = 0; depth <= 10; depth++) {
+                const influence = (3 / (2 * Math.PI)) * Math.pow(1 / (1 + Math.pow(r/depth, 2)), 2.5);
+                newData.push(depth > 0 ? (Q * influence / (depth * depth)).toFixed(1) : Q);
+            }
+            stressChart.data.datasets[0].data = newData;
+            stressChart.update();
+        }
+        
+        function calculateEmbankmentStress() {
+            const H = parseFloat(document.getElementById('embankHeight').value);
+            const gamma = parseFloat(document.getElementById('soilWeight').value);
+            const z = parseFloat(document.getElementById('embankDepth').value);
+            
+            const q = (gamma * H).toFixed(1);
+            // Simplified embankment stress calculation (2:1 method)
+            const deltaSigma = (q / Math.pow(1 + z/10, 2)).toFixed(1);
+            
+            document.getElementById('embankLoad').textContent = q;
+            document.getElementById('embankStress').textContent = deltaSigma;
+        }
+        
+        function calculateEffectiveStress() {
+            const sigma = parseFloat(document.getElementById('totalStress').value);
+            const u = parseFloat(document.getElementById('porePressure').value);
+            
+            const sigmaPrime = (sigma - u).toFixed(1);
+            document.getElementById('effectiveStress').textContent = sigmaPrime;
+        }
+        
+        // ================= MOHR CIRCLE =================
+        function drawMohrCircle() {
+            const sigma1 = parseFloat(document.getElementById('sigma1').value);
+            const sigma3 = parseFloat(document.getElementById('sigma3').value);
+            const u = parseFloat(document.getElementById('mohrPorePressure').value);
+            const c = parseFloat(document.getElementById('cohesion').value);
+            const phi = parseFloat(document.getElementById('frictionAngle').value);
+            
+            // Effective stresses
+            const sigma1Prime = sigma1 - u;
+            const sigma3Prime = sigma3 - u;
+            
+            // Mohr circle parameters
+            const center = ((sigma1Prime + sigma3Prime) / 2).toFixed(1);
+            const radius = ((sigma1Prime - sigma3Prime) / 2).toFixed(1);
+            const maxShear = radius;
+            
+            // Failure envelope
+            const phiRad = phi * Math.PI / 180;
+            const failureLine = [];
+            for (let i = 0; i <= 300; i += 50) {
+                failureLine.push({
+                    x: i,
+                    y: c + i * Math.tan(phiRad)
+                });
+            }
+            
+            // Generate Mohr circle points
+            const circlePoints = [];
+            for (let angle = 0; angle <= 360; angle += 10) {
+                const angleRad = angle * Math.PI / 180;
+                const x = parseFloat(center) + parseFloat(radius) * Math.cos(angleRad);
+                const y = parseFloat(radius) * Math.sin(angleRad);
+                circlePoints.push({x: x, y: y});
+            }
+            
+            // Check failure
+            const tauMax = parseFloat(radius);
+            const sigmaCenter = parseFloat(center);
+            const tauFailure = c + sigmaCenter * Math.tan(phiRad);
+            const failureStatus = tauMax > tauFailure ? "FAILURE" : "SAFE";
+            
+            // Update display
+            document.getElementById('mohrCenter').textContent = center;
+            document.getElementById('mohrRadius').textContent = radius;
+            document.getElementById('maxShear').textContent = maxShear;
+            document.getElementById('failureStatus').textContent = failureStatus;
+            document.getElementById('failureStatus').style.color = failureStatus === "FAILURE" ? "#e74c3c" : "#27ae60";
+            
+            // Update chart
+            mohrChart.data.datasets = [
+                {
+                    label: 'Mohr Circle',
+                    data: circlePoints,
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    fill: true,
+                    pointRadius: 0
+                },
+                {
+                    label: 'Failure Envelope',
+                    data: failureLine,
+                    borderColor: '#e74c3c',
+                    borderWidth: 2,
+                    fill: false,
+                    pointRadius: 0
+                },
+                {
+                    label: 'Principal Stresses',
+                    data: [
+                        {x: sigma1Prime, y: 0},
+                        {x: sigma3Prime, y: 0}
+                    ],
+                    backgroundColor: '#2ecc71',
+                    pointRadius: 6
+                }
+            ];
+            mohrChart.update();
+        }
+        
+        function calculateInclinedStress() {
+            const sigma1 = parseFloat(document.getElementById('sigma1').value);
+            const sigma3 = parseFloat(document.getElementById('sigma3').value);
+            const theta = parseFloat(document.getElementById('inclinationAngle').value) * Math.PI / 180;
+            
+            const sigmaN = ((sigma1 + sigma3) / 2 + (sigma1 - sigma3) / 2 * Math.cos(2 * theta)).toFixed(1);
+            const tau = ((sigma1 - sigma3) / 2 * Math.sin(2 * theta)).toFixed(1);
+            
+            document.getElementById('normalStress').textContent = sigmaN;
+            document.getElementById('shearStress').textContent = tau;
+        }
+        
+        // ================= DAM STABILITY =================
+        function analyzeDam() {
+            const H = parseFloat(document.getElementById('damHeight').value);
+            const B = parseFloat(document.getElementById('baseWidth').value);
+            const hw = parseFloat(document.getElementById('reservoirDepth').value);
+            const gammaDam = parseFloat(document.getElementById('damUnitWeight').value);
+            const phi = parseFloat(document.getElementById('foundationPhi').value) * Math.PI / 180;
+            const c = parseFloat(document.getElementById('foundationCohesion').value);
+            
+            // Dam weight
+            const W = 0.5 * gammaDam * H * B;
+            
+            // Water force
+            const Fw = 0.5 * 9.81 * hw * hw;
+            
+            // Uplift force (simplified)
+            const uplift = 0.5 * 9.81 * hw * B;
+            
+            // Sliding resistance
+            const Rsliding = W * Math.tan(phi) + c * B;
+            const FSsliding = (Rsliding / Fw).toFixed(2);
+            
+            // Overturning
+            const momentResist = W * (B / 3);
+            const momentOverturn = Fw * (hw / 3);
+            const FSoverturning = (momentResist / momentOverturn).toFixed(2);
+            
+            // Bearing capacity (simplified)
+            const qult = c * 5.14 + 0.5 * gammaDam * B * 20.2;
+            const qapplied = W / B;
+            const FSbearing = (qult / qapplied).toFixed(2);
+            
+            // Overall stability
+            let overall = "SAFE";
+            if (FSsliding < 1.5 || FSoverturning < 2.0 || FSbearing < 3.0) {
+                overall = "MARGINAL";
+            }
+            if (FSsliding < 1.0 || FSoverturning < 1.5 || FSbearing < 2.0) {
+                overall = "UNSAFE";
+            }
+            
+            // Update display
+            document.getElementById('fsSliding').textContent = FSsliding;
+            document.getElementById('fsOverturning').textContent = FSoverturning;
+            document.getElementById('fsBearing').textContent = FSbearing;
+            document.getElementById('upliftForce').textContent = uplift.toFixed(0);
+            document.getElementById('overallStability').textContent = overall;
+            document.getElementById('damHeightDisplay').textContent = H;
+            document.getElementById('damBaseDisplay').textContent = B;
+            
+            // Color code safety factors
+            document.getElementById('fsSliding').style.color = FSsliding >= 1.5 ? '#27ae60' : '#e74c3c';
+            document.getElementById('fsOverturning').style.color = FSoverturning >= 2.0 ? '#27ae60' : '#e74c3c';
+            document.getElementById('fsBearing').style.color = FSbearing >= 3.0 ? '#27ae60' : '#e74c3c';
+            document.getElementById('overallStability').style.color = overall === "SAFE" ? '#27ae60' : 
+                                                                      overall === "MARGINAL" ? '#f39c12' : '#e74c3c';
+        }
+        
+        // ================= EXPORT FUNCTION =================
+        function exportReport() {
+            const reportContent = `
+GEO DAM ANALYZER - ANALYSIS REPORT
+Generated on: ${new Date().toLocaleString()}
+
+SOIL CLASSIFICATION
+USCS Symbol: ${document.getElementById('classificationResult').innerText.split('<br>')[0].split(':')[1]}
+Classification: ${document.getElementById('classificationResult').innerText.split('<br>')[1].split(':')[1]}
+
+SOIL PROPERTIES
+Void Ratio: ${document.getElementById('voidRatio').textContent}
+Porosity: ${document.getElementById('porosity').textContent}
+Degree of Saturation: ${document.getElementById('degreeSaturation').textContent}
+
+SEEPAGE ANALYSIS
+Flow Rate: ${document.getElementById('flowRate').textContent} m³/s
+Critical Gradient: ${document.getElementById('criticalGradient').textContent}
+
+STRESS ANALYSIS
+Boussinesq Stress Increase: ${document.getElementById('stressIncrease').textContent} kPa
+Effective Stress: ${document.getElementById('effectiveStress').textContent} kPa
+
+MOHR CIRCLE
+Center: ${document.getElementById('mohrCenter').textContent} kPa
+Radius: ${document.getElementById('mohrRadius').textContent} kPa
+Failure Status: ${document.getElementById('failureStatus').textContent}
+
+DAM STABILITY
+Factor of Safety - Sliding: ${document.getElementById('fsSliding').textContent}
+Factor of Safety - Overturning: ${document.getElementById('fsOverturning').textContent}
+Factor of Safety - Bearing: ${document.getElementById('fsBearing').textContent}
+Overall Stability: ${document.getElementById('overallStability').textContent}
+
+--- END OF REPORT ---
+            `;
+            
+            // Create and download text file
+            const blob = new Blob([reportContent], {type: 'text/plain'});
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'GeoDam_Analysis_Report.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            alert('Report exported as GeoDam_Analysis_Report.txt');
+        }
+        
+        // Initialize everything on load
+        window.onload = function() {
+            // Set initial values
+            document.getElementById('gravel').value = 25;
+            document.getElementById('sand').value = 40;
+            document.getElementById('fines').value = 35;
+            document.getElementById('ll').value = 45;
+            document.getElementById('pl').value = 22;
+            
+            // Run initial calculations
+            classifySoil();
+            calculateProperties();
+            calculateSeepage();
+            calculateBoussinesq();
+            drawMohrCircle();
+            analyzeDam();
+        };
+    </script>
+</body>
+</html>
